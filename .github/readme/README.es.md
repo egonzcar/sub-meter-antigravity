@@ -6,6 +6,7 @@
 </p>
 <p align="center">
   <a href="../../LICENSE"><img src="https://img.shields.io/github/license/egonzcar/sub-meter-antigravity?style=flat" alt="Licencia MIT"></a>
+  <a href="https://github.com/egonzcar/sub-meter-antigravity/actions/workflows/ci.yml"><img src="https://github.com/egonzcar/sub-meter-antigravity/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/node-%3E%3D20-339933?style=flat&logo=node.js&logoColor=white" alt="Node >= 20">
   <img src="https://img.shields.io/badge/dependencias-0-blue?style=flat" alt="Sin dependencias">
 </p>
@@ -122,6 +123,8 @@ npm test
 npm run validate
 npm run status
 ```
+
+Consulta [CHANGELOG.md](../../CHANGELOG.md), [CONTRIBUTING.md](../../CONTRIBUTING.md) y [SECURITY.md](../../SECURITY.md) para más detalles.
 
 ## Créditos y licencia
 

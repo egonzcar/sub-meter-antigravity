@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a bug in Sub Meter for Antigravity
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting an issue! Please fill in the details below so we can reproduce it quickly.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `node scripts/sub-meter.mjs` with ...
+        2. Observed output ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Antigravity CLI version (`agy --version`), and Node.js version (`node --version`).
+      placeholder: Windows 11 · agy 1.6.4 · Node 22.x
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant configuration (`node scripts/setup.mjs status`)
+      render: json
+      description: Remove your email or any personal info before pasting.
