@@ -1,0 +1,11 @@
+{
+  "sub-meter-quota-alerts": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./scripts/hook-warn.mjs",
+        "timeout": 5
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "sub-meter",
+  "displayName": "Sub Meter",
+  "version": "0.1.0",
+  "description": "Always-on subscription usage meter for Antigravity CLI with 5-hour and weekly quota bars, pace marker, reset countdown, and optional threshold alerts.",
+  "author": {
+    "name": "Ernesto Gonzalez",
+    "url": "https://github.com/egonzcar"
+  },
+  "homepage": "https://github.com/egonzcar/sub-meter-antigravity",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/egonzcar/sub-meter-antigravity"
+  },
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Show my current Antigravity quota with Sub Meter",
+    "Configure Sub Meter status line and alert thresholds"
+  ]
+}

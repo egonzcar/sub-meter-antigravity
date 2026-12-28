@@ -1,0 +1,32 @@
+{
+  "name": "sub-meter-antigravity",
+  "version": "0.1.0",
+  "description": "Subscription usage meter plugin and persistent CLI status line for Google Antigravity, adapted from midudev/better-claude Sub Meter.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Ernesto Gonzalez (adapted from Miguel Ángel Durán / midudev)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/egonzcar/sub-meter-antigravity.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "validate": "agy plugin validate --strict .",
+    "usage": "node scripts/usage.mjs",
+    "setup": "node scripts/setup.mjs install",
+    "uninstall": "node scripts/setup.mjs uninstall",
+    "status": "node scripts/setup.mjs status"
+  },
+  "keywords": [
+    "antigravity",
+    "agy",
+    "plugin",
+    "statusline",
+    "quota",
+    "usage",
+    "sub-meter"
+  ]
+}
