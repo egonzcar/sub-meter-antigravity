@@ -1,4 +1,4 @@
-import { getCachePath, readJsonSafe, writeJsonAtomic } from './config.mjs'
+import { readJsonSafe, writeJsonAtomic } from './config.mjs'
 
 export const HOUR_SECONDS = 3600
 export const WINDOW_SECONDS = Object.freeze({
@@ -60,11 +60,11 @@ function clamp01 (value) {
 }
 
 function computeResetInSeconds (raw, nowMs) {
-  if (Number.isFinite(raw?.reset_in_seconds)) {
-    return raw.reset_in_seconds
+  if (Number.isFinite(raw.resetInSeconds)) {
+    return raw.resetInSeconds
   }
-  if (typeof raw?.reset_time === 'string') {
-    const parsed = Date.parse(raw.reset_time)
+  if (typeof raw.resetTime === 'string') {
+    const parsed = Date.parse(raw.resetTime)
     if (Number.isFinite(parsed)) {
       return Math.round((parsed - nowMs) / 1000)
     }
@@ -72,29 +72,29 @@ function computeResetInSeconds (raw, nowMs) {
   return undefined
 }
 
-export function normalizeBucket (id, raw, nowMs = Date.now(), meta = {}) {
-  if (!raw || typeof raw !== 'object' || raw.disabled === true) return null
-  if (!Number.isFinite(raw.remaining_fraction)) return null
+export function normalizeBucket (id, raw, nowMs = Date.now()) {
+  if (!Number.isFinite(raw.remainingFraction) && !Number.isFinite(raw.percentUsed)) return null
 
-  const kind = inferWindow(id, raw.window || meta.window)
-  const group = inferGroup(id, meta.groupName)
+  const kind = inferWindow(id, raw.window)
+  const group = inferGroup(id, raw.groupName)
   const resetInSeconds = computeResetInSeconds(raw, nowMs)
   const hasReset = resetInSeconds !== undefined && resetInSeconds <= 0
-  const remainingFraction = hasReset ? 1 : clamp01(raw.remaining_fraction)
-  const percentRemaining = remainingFraction * 100
-  const percentUsed = (1 - remainingFraction) * 100
-  const windowSeconds = WINDOW_SECONDS[kind]
+  const used = Number.isFinite(raw.percentUsed) ? Math.min(100, Math.max(0, raw.percentUsed)) : undefined
+  const remainingFraction = hasReset ? 1 : used === undefined ? clamp01(raw.remainingFraction) : (100 - used) / 100
+  const percentUsed = hasReset ? 0 : used ?? (1 - remainingFraction) * 100
+  const percentRemaining = used === undefined ? remainingFraction * 100 : 100 - percentUsed
+  const windowSeconds = raw.windowSeconds ?? WINDOW_SECONDS[kind]
 
   return {
     id,
     group,
-    groupName: meta.groupName || group,
+    groupName: raw.groupName || group,
     kind,
     label: WINDOW_LABELS[kind] || kind,
     remainingFraction,
     percentRemaining,
     percentUsed,
-    resetTime: typeof raw.reset_time === 'string' ? raw.reset_time : undefined,
+    resetTime: typeof raw.resetTime === 'string' ? raw.resetTime : undefined,
     resetInSeconds: resetInSeconds !== undefined ? (hasReset ? 0 : resetInSeconds) : undefined,
     hasReset,
     windowSeconds
@@ -125,57 +125,6 @@ export function filterByGroup (buckets, groupSetting = 'auto', modelId = '') {
   return sortBuckets(buckets.filter(bucket => bucket.group === firstGroup))
 }
 
-export function normalizeFromStatusLine (quotaObj, { modelId = '', group = 'auto', nowMs = Date.now() } = {}) {
-  if (!quotaObj || typeof quotaObj !== 'object' || Array.isArray(quotaObj)) return []
-  const normalized = Object.entries(quotaObj)
-    .map(([id, raw]) => normalizeBucket(id, raw, nowMs))
-    .filter(Boolean)
-
-  return filterByGroup(normalized, group, modelId)
-}
-
-export function normalizeFromUsageCommand (usageJson, { nowMs = Date.now() } = {}) {
-  const groups = usageJson?.command?.data?.groups
-  if (!Array.isArray(groups)) return []
-
-  const result = []
-  for (const grp of groups) {
-    const groupName = typeof grp?.name === 'string' ? grp.name : 'Models'
-    const rawBuckets = Array.isArray(grp?.buckets) ? grp.buckets : []
-    const buckets = sortBuckets(
-      rawBuckets
-        .map(b => normalizeBucket(b?.id || b?.window || 'quota', b, nowMs, { groupName, window: b?.window }))
-        .filter(Boolean)
-    )
-    if (buckets.length > 0) {
-      result.push({
-        name: groupName,
-        description: typeof grp?.description === 'string' ? grp.description : '',
-        buckets
-      })
-    }
-  }
-  return result
-}
-
-export function flattenUsageGroupsToQuotaMap (usageJson) {
-  const groups = usageJson?.command?.data?.groups
-  if (!Array.isArray(groups)) return {}
-  const map = {}
-  for (const grp of groups) {
-    for (const b of grp?.buckets || []) {
-      if (b?.id && Number.isFinite(b?.remaining_fraction)) {
-        map[b.id] = {
-          remaining_fraction: b.remaining_fraction,
-          reset_time: b.reset_time,
-          window: b.window
-        }
-      }
-    }
-  }
-  return map
-}
-
 export function selectVisibleBuckets (buckets, config, nowMs = Date.now()) {
   if (buckets.length === 0) return []
   if (config.display === 'both' || buckets.length < 2) return buckets
@@ -191,7 +140,7 @@ export function selectVisibleBuckets (buckets, config, nowMs = Date.now()) {
   return matched.length > 0 ? matched : [buckets[0]]
 }
 
-export function writeQuotaCache ({ quota, model = null, email = '', nowMs = Date.now() }, cachePath = getCachePath()) {
+export function writeQuotaCache ({ quota, model = null, email = '', nowMs = Date.now() }, cachePath) {
   if (!quota || typeof quota !== 'object' || Object.keys(quota).length === 0) return false
   try {
     writeJsonAtomic(cachePath, {
@@ -206,7 +155,7 @@ export function writeQuotaCache ({ quota, model = null, email = '', nowMs = Date
   }
 }
 
-export function readQuotaCache ({ email = '', maxAgeMs = 6 * HOUR_SECONDS * 1000, nowMs = Date.now() } = {}, cachePath = getCachePath()) {
+export function readQuotaCache ({ email = '', maxAgeMs = 6 * HOUR_SECONDS * 1000, nowMs = Date.now() } = {}, cachePath) {
   const data = readJsonSafe(cachePath, null)
   if (!data || typeof data !== 'object' || !data.quota || typeof data.quota !== 'object') return null
   if (!Number.isFinite(data.updatedAt) || nowMs - data.updatedAt > maxAgeMs) return null

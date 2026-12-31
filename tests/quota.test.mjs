@@ -3,9 +3,9 @@ import { describe, it } from 'node:test'
 
 import {
   normalizeFromStatusLine,
-  normalizeFromUsageCommand,
-  selectVisibleBuckets
-} from '../scripts/lib/quota.mjs'
+  normalizeFromUsageCommand
+} from '../scripts/adapters/agy.mjs'
+import { selectVisibleBuckets } from '../scripts/core/quota.mjs'
 
 describe('quota normalization', () => {
   it('parses a weekly-only statusLine quota payload', () => {

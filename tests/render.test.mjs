@@ -1,17 +1,16 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { DEFAULT_CONFIG } from '../scripts/lib/config.mjs'
-import { normalizeFromStatusLine } from '../scripts/lib/quota.mjs'
+import { DEFAULT_CONFIG } from '../scripts/core/config.mjs'
+import { normalizeFromStatusLine, renderStatusLine } from '../scripts/adapters/agy.mjs'
 import {
   buildBar,
   formatDuration,
   markOf,
   renderMeter,
-  renderStatusLine,
   stripAnsi,
   visibleWidth
-} from '../scripts/lib/render.mjs'
+} from '../scripts/core/render.mjs'
 
 describe('render helpers', () => {
   it('formats durations cleanly', () => {

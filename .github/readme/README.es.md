@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="../../assets/logo.svg" alt="Sub Meter para Antigravity" width="112" />
+  <img src="../../assets/logo.svg" alt="Sub Meter" width="112" />
 </p>
 <p align="center">
-  <strong>Medidor de uso de suscripción siempre activo para Google Antigravity CLI.</strong>
+  <strong>Medidor de uso de suscripción para Google Antigravity y OpenAI Codex CLI.</strong>
 </p>
 <p align="center">
   <a href="../../LICENSE"><img src="https://img.shields.io/github/license/egonzcar/sub-meter-antigravity?style=flat" alt="Licencia MIT"></a>
@@ -18,7 +18,9 @@
 
 ---
 
-Adaptado de **[Sub Meter](https://github.com/midudev/better-claude/tree/main/plugins/sub-meter)** por **Miguel Ángel Durán (`midudev`)** en `midudev/better-claude` (MIT), reconstruido de forma nativa para **Google Antigravity** (`agy`).
+Consulta el uso, el ritmo y los reinicios con `/sub-meter` en Antigravity o
+`$sub-meter:sub-meter` en Codex. Ambos plugins ofrecen la herramienta MCP
+`quota` de solo lectura. Antigravity CLI también admite una barra persistente:
 
 ```text
 plan · Gemini Helium · ctx 14%              5h ━━━━━━──── 58% ↻ 2h 10m  |  week ━━━─┃───── 33% ↻ 6d 23h
@@ -30,7 +32,7 @@ En planes con solo cuota semanal (Free / Plus / Starter), muestra automáticamen
 Gemini Helium · ctx 14%                                                     week ━━━─┃───── 33% ↻ 6d 23h
 ```
 
-## Características
+## Características de Antigravity
 
 - **Siempre activo entre sesiones:** Se registra en `~/.gemini/antigravity-cli/settings.json` para que, aunque cierres y vuelvas a abrir `agy`, Sub Meter arranque automáticamente sin invocarlo.
 - **Inicio instantáneo:** Guarda en caché la última lectura local (por correo de cuenta) para mostrar la barra desde el primer momento al abrir la sesión.
@@ -46,22 +48,67 @@ Gemini Helium · ctx 14%                                                     wee
 
 ## Instalación
 
-Requisitos: Node.js `>= 20` y Antigravity CLI (`agy`).
+Requisitos: Node.js `>= 20` y el CLI correspondiente en `PATH`. No hace
+falta ejecutar `npm install`. Usa una copia limpia del repositorio: Codex
+copia el directorio del plugin a su caché.
 
 ```bash
 git clone https://github.com/egonzcar/sub-meter-antigravity.git
 cd sub-meter-antigravity
+```
 
-# 1. Instalar el plugin de Antigravity (skill + hook de alertas)
+### OpenAI Codex CLI
+
+Usa una versión de Codex con `plugin add` y `app-server` (probado con 0.180.0).
+Inicia sesión con `codex login` y una cuenta de ChatGPT que indique límites de uso.
+
+```bash
+codex plugin marketplace add .
+codex plugin add sub-meter@sub-meter-tools
+codex mcp list
+```
+
+Abre una sesión nueva de `codex` e invoca `$sub-meter:sub-meter` o pide
+«Muéstrame mi cuota de Codex con Sub Meter». El plugin registra su servidor
+local por stdio. No requiere modificar `config.toml` ni `AGENTS.md`, ni
+configurar claves o `bearer_token_env_var`. Conserva el repositorio para
+actualizar el catálogo local.
+
+```bash
+node scripts/usage.mjs --host codex --no-color
+node scripts/usage.mjs --host codex --json
+node scripts/setup.mjs --host codex set metric remaining
+node scripts/setup.mjs --host codex get
+```
+
+Codex consulta `account/rateLimits/read` mediante `codex app-server`, sin
+leer historiales ni recurrir a Antigravity. Las cuentas con clave de API
+pueden no mostrar cuotas. Si falla, comprueba `codex login status` y `/status`.
+Codex permite configurar su barra nativa con `/statusline`, pero no admite
+la barra personalizada de `agy` ni sus alertas `PreInvocation`. Las barras de
+Sub Meter en Codex se muestran bajo demanda.
+
+Para desinstalar:
+
+```bash
+codex plugin remove sub-meter@sub-meter-tools
+codex plugin marketplace remove sub-meter-tools
+```
+
+### Google Antigravity CLI / App
+
+```bash
+# 1. Instalar la skill, el servidor MCP local y el hook de alertas
 agy plugin install .
 
-# 2. Activar la barra persistente en el CLI (hace backup automático de settings.json)
+# 2. Opcional, solo CLI: activar la barra persistente (crea una copia de settings.json)
 npm run setup
 ```
 
 Después abre una nueva sesión de `agy` — Sub Meter arrancará automáticamente cada vez sin tener que invocarlo.
 
-### Desinstalación
+La App y el IDE pueden usar `/sub-meter` sin la barra del CLI. La consulta
+requiere `agy` en `PATH` con sesión iniciada. Para desinstalar:
 
 ```bash
 node ~/.gemini/config/plugins/sub-meter/scripts/setup.mjs uninstall
@@ -70,7 +117,12 @@ agy plugin uninstall sub-meter
 
 ## Configuración
 
-Los ajustes se guardan en `~/.gemini/config/sub-meter.json` (también se pueden sobrescribir con variables de entorno `SUB_METER_*`).
+Antigravity usa `~/.gemini/config/sub-meter.json`. Codex usa
+`$CODEX_HOME/sub-meter.json` (por defecto `~/.codex/sub-meter.json`) y admite
+`cells`, `showTimeMark`, `metric` y `color` para los informes. MCP siempre
+devuelve texto sin color y JSON estructurado. `SUB_METER_CONFIG` cambia la
+ruta; las variables de entorno tienen prioridad sobre el archivo.
+Reinicia el cliente tras cambiar su entorno.
 
 ```bash
 node ~/.gemini/config/plugins/sub-meter/scripts/setup.mjs set display rotate
@@ -96,14 +148,21 @@ node ~/.gemini/config/plugins/sub-meter/scripts/setup.mjs get
 
 ## Consulta de cuota en vivo
 
-Consulta todos los grupos y buckets desde tu terminal o con `/sub-meter`:
+Usa `--host agy` (por defecto) o `--host codex` desde el repositorio:
 
 ```bash
 npm run usage
 # o texto plano / JSON:
 node scripts/usage.mjs --no-color
 node scripts/usage.mjs --json
+node scripts/usage.mjs --host agy --normalized
+node scripts/usage.mjs --host codex --normalized
 ```
+
+`--normalized` devuelve JSON con `{host, groups}` para ambos clientes.
+`--json` conserva la respuesta original de `agy`; en Codex solo devuelve
+las cuotas normalizadas. Los informes van a stdout (código `0`) y los errores
+a stderr (código `1`). La barra y el hook de Antigravity no bloquean la sesión.
 
 ## Diferencias frente a Sub Meter de Claude Code
 

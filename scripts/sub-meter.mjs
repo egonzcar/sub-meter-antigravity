@@ -1,11 +1,10 @@
-import { getConfigPath, loadConfig, shouldUseColor } from './lib/config.mjs'
+import { getCachePath, getConfigPath, normalizeFromStatusLine, renderStatusLine } from './adapters/agy.mjs'
+import { loadConfig, shouldUseColor } from './core/config.mjs'
 import {
-  normalizeFromStatusLine,
   readQuotaCache,
   selectVisibleBuckets,
   writeQuotaCache
-} from './lib/quota.mjs'
-import { renderStatusLine } from './lib/render.mjs'
+} from './core/quota.mjs'
 
 async function readStdin () {
   if (process.stdin.isTTY) return ''
@@ -27,7 +26,7 @@ async function main () {
     return
   }
 
-  const config = loadConfig()
+  const config = loadConfig(process.env, getConfigPath())
   if (args.includes('--config')) {
     process.stdout.write(`${JSON.stringify({ path: getConfigPath(), config }, null, 2)}\n`)
     return
@@ -55,9 +54,9 @@ async function main () {
 
   if (buckets.length > 0) {
     // Persist latest quota snapshot for PreInvocation alerts and instant next-session display.
-    writeQuotaCache({ quota: payload.quota, model: payload.model, email, nowMs })
+    writeQuotaCache({ quota: payload.quota, model: payload.model, email, nowMs }, getCachePath())
   } else {
-    const cached = readQuotaCache({ email, nowMs })
+    const cached = readQuotaCache({ email, nowMs }, getCachePath())
     if (cached?.quota) {
       buckets = normalizeFromStatusLine(cached.quota, {
         modelId: modelId || cached.modelId || '',

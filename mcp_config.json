@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "meter": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/scripts/mcp.mjs", "--host", "agy"]
+    }
+  }
+}

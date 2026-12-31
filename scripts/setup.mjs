@@ -5,14 +5,13 @@ import { fileURLToPath } from 'node:url'
 import {
   CONFIG_KEYS,
   DEFAULT_CONFIG,
-  getConfigPath,
-  getInstalledPluginDir,
-  getSettingsPath,
   loadConfig,
   parseConfigValue,
   readJsonSafe,
   writeJsonAtomic
-} from './lib/config.mjs'
+} from './core/config.mjs'
+import { getConfigPath, getInstalledPluginDir, getSettingsPath } from './adapters/agy.mjs'
+import { selectHost } from './adapters/host.mjs'
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
 const REPO_METER_SCRIPT = path.join(SCRIPT_DIR, 'sub-meter.mjs')
@@ -119,29 +118,26 @@ function cmdStatus () {
   }, null, 2)}\n`)
 }
 
-function cmdGet (args) {
-  const configPath = getConfigPath()
+function cmdGet (args, configPath, keys) {
   const config = loadConfig(process.env, configPath)
   const key = args[0]
   if (!key) {
-    process.stdout.write(`${JSON.stringify(config, null, 2)}\n`)
+    const values = Object.fromEntries(keys.map(key => [key, config[key]]))
+    process.stdout.write(`${JSON.stringify(values, null, 2)}\n`)
     return
-  }
-  if (!CONFIG_KEYS.includes(key)) {
-    throw new Error(`Unknown config key "${key}". Valid keys: ${CONFIG_KEYS.join(', ')}`)
   }
   process.stdout.write(`${JSON.stringify(config[key])}\n`)
 }
 
-function cmdSet (args) {
+function cmdSet (args, configPath, keys) {
   const [key, rawValue] = args
   if (!key || rawValue === undefined) {
-    throw new Error(`Usage: node scripts/setup.mjs set <key> <value>\nValid keys: ${CONFIG_KEYS.join(', ')}`)
+    throw new Error(`Usage: node scripts/setup.mjs set <key> <value>\nValid keys: ${keys.join(', ')}`)
   }
   const value = parseConfigValue(key, rawValue)
-  const configPath = getConfigPath()
   const existing = readJsonSafe(configPath, {}) || {}
-  const next = { ...DEFAULT_CONFIG, ...existing, [key]: value }
+  const defaults = Object.fromEntries(keys.map(key => [key, DEFAULT_CONFIG[key]]))
+  const next = { ...defaults, ...existing, [key]: value }
   writeJsonAtomic(configPath, next)
 
   // Keep settings.json stack_with_default synced when changed via setup.mjs.
@@ -158,7 +154,15 @@ function cmdSet (args) {
 }
 
 function main () {
-  const [command = 'status', ...rest] = process.argv.slice(2)
+  const host = selectHost(process.argv.slice(2))
+  const [command = 'status', ...rest] = host.args
+  const keys = host.adapter.configKeys || CONFIG_KEYS
+  if (host.name === 'codex' && ['install', 'uninstall', 'status'].includes(command)) {
+    throw new Error('Codex manages its own status line. Use /statusline in Codex or run setup.mjs --host codex get.')
+  }
+  if (['get', 'set'].includes(command) && rest[0] && !keys.includes(rest[0])) {
+    throw new Error(`Unknown config key "${rest[0]}". Valid keys: ${keys.join(', ')}`)
+  }
   switch (command) {
     case 'install':
       cmdInstall(rest)
@@ -170,22 +174,23 @@ function main () {
       cmdStatus()
       break
     case 'get':
-      cmdGet(rest)
+      cmdGet(rest, host.adapter.getConfigPath(), keys)
       break
     case 'set':
-      cmdSet(rest)
+      cmdSet(rest, host.adapter.getConfigPath(), keys)
       break
     case 'help':
     case '--help':
     case '-h':
       process.stdout.write(
-        'Usage: node scripts/setup.mjs <install|uninstall|status|get|set> [args]\n' +
+        'Usage: node scripts/setup.mjs [--host agy|codex] <install|uninstall|status|get|set> [args]\n' +
+        '  Codex supports get/set for cells, metric, showTimeMark and color only.\n' +
         '  install [--source=auto|installed|local] [--stack] [--no-backup]\n' +
         '  uninstall\n' +
         '  status\n' +
         '  get [key]\n' +
         '  set <key> <value>\n' +
-        `Valid config keys: ${CONFIG_KEYS.join(', ')}\n`
+        `Valid config keys: ${keys.join(', ')}\n`
       )
       break
     default:
@@ -193,7 +198,7 @@ function main () {
   }
 }
 
-const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))
+const isDirectRun = process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)
 if (isDirectRun) {
   try {
     main()

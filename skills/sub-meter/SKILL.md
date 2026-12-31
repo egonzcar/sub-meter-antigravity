@@ -1,19 +1,30 @@
 ---
 name: sub-meter
 description: >-
-  Check your live Google Antigravity subscription quota with visual bars,
-  pace marker, and reset countdowns, or configure the persistent Sub Meter
-  CLI status line and threshold alerts (90% enabled by default, 75% optional).
-  Use when the user asks about their Antigravity quota, usage limits, reset
-  times, or invokes /sub-meter.
+  Check live OpenAI Codex CLI or Google Antigravity subscription usage,
+  quota bars, pace and reset times. Also configure the Antigravity CLI
+  status line and threshold alerts. Use for Sub Meter or quota requests.
 ---
 
 # Sub Meter
 
-Inspect live Antigravity quota usage and manage the persistent CLI `statusLine`
-and threshold alerts.
+Use the bundled `quota` MCP tool with no arguments for the current host.
+Show the returned bars, percentages and resets without changing their meaning.
+If the tool is unavailable, use the matching command below. Resolve `<plugin-dir>`
+two directories above this skill's directory, not from the user's working directory.
+Never read authentication files, request tokens, or switch hosts on failure.
 
-## Actions
+## Codex CLI
+
+Run `node "<plugin-dir>/scripts/usage.mjs" --host codex --no-color` for text,
+or replace `--no-color` with `--json` for structured data. If no windows are
+available, report the error and suggest `/status`. Use `/statusline` for
+Codex's own footer. For report configuration use
+`node "<plugin-dir>/scripts/setup.mjs" --host codex get` or `set <key> <value>`
+with `cells`, `metric`, `showTimeMark` or `color` as defined below.
+Do not run Antigravity setup or hooks in Codex.
+
+## Antigravity CLI, App and IDE
 
 Locate the plugin directory (`~/.gemini/config/plugins/sub-meter` when installed
 globally, or the repository root if running from a workspace clone).

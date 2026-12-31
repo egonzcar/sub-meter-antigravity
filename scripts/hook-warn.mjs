@@ -1,8 +1,9 @@
 import path from 'node:path'
 
-import { loadConfig, readJsonSafe, writeJsonAtomic } from './lib/config.mjs'
-import { HOUR_SECONDS, normalizeFromStatusLine, readQuotaCache } from './lib/quota.mjs'
-import { formatDuration } from './lib/render.mjs'
+import { getCachePath, getConfigPath, normalizeFromStatusLine } from './adapters/agy.mjs'
+import { evaluateAlerts } from './core/alerts.mjs'
+import { loadConfig, readJsonSafe, writeJsonAtomic } from './core/config.mjs'
+import { HOUR_SECONDS, readQuotaCache } from './core/quota.mjs'
 
 const MAX_CACHE_AGE_MS = 24 * HOUR_SECONDS * 1000
 
@@ -23,45 +24,6 @@ function emptyResult () {
   process.stdout.write('{}\n')
 }
 
-export function evaluateAlerts (buckets, config, stateForConversation = {}) {
-  const thresholds = []
-  if (config.warnAt90) thresholds.push(90)
-  if (config.warnAt75) thresholds.push(75)
-  if (thresholds.length === 0) return { alerts: [], nextState: stateForConversation }
-
-  const nextState = { ...stateForConversation }
-  const alerts = []
-
-  for (const bucket of buckets) {
-    if (bucket.hasReset) {
-      delete nextState[bucket.id]
-      continue
-    }
-
-    const used = Math.round(bucket.percentUsed)
-    const crossed = thresholds.find(threshold => used >= threshold)
-    if (!crossed) {
-      delete nextState[bucket.id]
-      continue
-    }
-
-    const resetKey = bucket.resetTime || 'unknown'
-    const previous = nextState[bucket.id]
-    if (previous && previous.resetTime === resetKey && previous.threshold >= crossed) {
-      continue
-    }
-
-    nextState[bucket.id] = { threshold: crossed, resetTime: resetKey }
-    const remaining = Math.round(bucket.percentRemaining)
-    const countdown = formatDuration(bucket.resetInSeconds)
-    const resetSuffix = countdown ? ` (resets in ${countdown})` : ''
-    const icon = crossed >= 90 ? '🔴' : '🟡'
-    alerts.push(`${icon} **Sub Meter:** \`${bucket.label}\` quota is at **${used}% used** (${remaining}% left)${resetSuffix}.`)
-  }
-
-  return { alerts, nextState }
-}
-
 async function main () {
   const raw = await readStdin()
   let input = {}
@@ -78,14 +40,14 @@ async function main () {
     return
   }
 
-  const config = loadConfig()
+  const config = loadConfig(process.env, getConfigPath())
   if (!config.warnAt90 && !config.warnAt75) {
     emptyResult()
     return
   }
 
   const nowMs = Date.now()
-  const cached = readQuotaCache({ maxAgeMs: MAX_CACHE_AGE_MS, nowMs })
+  const cached = readQuotaCache({ maxAgeMs: MAX_CACHE_AGE_MS, nowMs }, getCachePath())
   if (!cached?.quota) {
     emptyResult()
     return
@@ -139,7 +101,4 @@ async function main () {
   })}\n`)
 }
 
-const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
-if (isDirectRun) {
-  main().catch(() => emptyResult())
-}
+main().catch(() => emptyResult())

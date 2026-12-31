@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="./assets/logo.svg" alt="Sub Meter for Antigravity" width="112" />
+  <img src="./assets/logo.svg" alt="Sub Meter" width="112" />
 </p>
 <p align="center">
-  <strong>Always-on subscription usage meter for Google Antigravity CLI.</strong>
+  <strong>Subscription usage meter for Google Antigravity and OpenAI Codex CLI.</strong>
 </p>
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/egonzcar/sub-meter-antigravity?style=flat" alt="MIT License"></a>
@@ -18,7 +18,9 @@
 
 ---
 
-Adapted from **[Sub Meter](https://github.com/midudev/better-claude/tree/main/plugins/sub-meter)** by **Miguel Ángel Durán (`midudev`)** in `midudev/better-claude` (MIT), rebuilt natively for **Google Antigravity** (`agy`).
+Check usage, pace and reset countdowns with `/sub-meter` in Antigravity or
+`$sub-meter:sub-meter` in Codex. Both plugins expose a read-only `quota` MCP
+tool. Antigravity CLI also supports an always-on custom footer:
 
 ```text
 plan · Gemini Helium · ctx 14%              5h ━━━━━━──── 58% ↻ 2h 10m  |  week ━━━─┃───── 33% ↻ 6d 23h
@@ -30,7 +32,7 @@ On plans with a single weekly bucket (Free / Plus / Starter), it automatically r
 Gemini Helium · ctx 14%                                                     week ━━━─┃───── 33% ↻ 6d 23h
 ```
 
-## Features
+## Antigravity features
 
 - **Always on across sessions:** Persists in `~/.gemini/antigravity-cli/settings.json` so every time you close and reopen `agy`, Sub Meter is already running automatically.
 - **Instant startup display:** Caches the last quota snapshot locally (per account email) so the bar appears immediately on launch.
@@ -46,22 +48,66 @@ Gemini Helium · ctx 14%                                                     wee
 
 ## Install
 
-Requirements: Node.js `>= 20` and Antigravity CLI (`agy`).
+Use Node.js `>= 20` and the CLI for your host on `PATH`. No `npm install`
+is needed. Start with a clean checkout: Codex copies the plugin directory
+into its cache.
 
 ```bash
 git clone https://github.com/egonzcar/sub-meter-antigravity.git
 cd sub-meter-antigravity
+```
 
-# 1. Install the Antigravity plugin (skill + threshold alert hook)
+### OpenAI Codex CLI
+
+Use a Codex release with `plugin add` and `app-server` (tested with 0.180.0).
+Sign in with `codex login` using a ChatGPT account that reports usage limits.
+
+```bash
+codex plugin marketplace add .
+codex plugin add sub-meter@sub-meter-tools
+codex mcp list
+```
+
+Open a new `codex` session and invoke `$sub-meter:sub-meter` or ask
+“Show my Codex quota with Sub Meter”. The plugin registers its own local
+stdio server. No `config.toml` edit, `AGENTS.md` change, API key or
+`bearer_token_env_var` is needed. Keep the local marketplace checkout for updates.
+
+```bash
+node scripts/usage.mjs --host codex --no-color
+node scripts/usage.mjs --host codex --json
+node scripts/setup.mjs --host codex set metric remaining
+node scripts/setup.mjs --host codex get
+```
+
+Codex uses `account/rateLimits/read` over `codex app-server` stdio, not
+Antigravity or session logs. API-key accounts may not publish subscription
+windows. If the read fails, check `codex login status` and `/status`; Sub Meter
+does not substitute another host's quota. Codex supports built-in footer items
+via `/statusline`, not the custom `agy` status command or `PreInvocation`
+alerts. Sub Meter bars in Codex are on demand.
+
+To uninstall:
+
+```bash
+codex plugin remove sub-meter@sub-meter-tools
+codex plugin marketplace remove sub-meter-tools
+```
+
+### Google Antigravity CLI / App
+
+```bash
+# 1. Install the skill, local MCP server and threshold alert hook
 agy plugin install .
 
-# 2. Enable the persistent CLI status line (creates a backup of settings.json)
+# 2. Optional, CLI only: enable the persistent status line (backs up settings.json)
 npm run setup
 ```
 
 After setup, open a new `agy` session — Sub Meter starts automatically every time with no manual invocation.
 
-### Uninstall
+The App and IDE can use `/sub-meter` without the CLI footer. Live readings
+require a signed-in `agy` on the host's `PATH`. To uninstall:
 
 ```bash
 node ~/.gemini/config/plugins/sub-meter/scripts/setup.mjs uninstall
@@ -70,7 +116,12 @@ agy plugin uninstall sub-meter
 
 ## Configuration
 
-Settings live in `~/.gemini/config/sub-meter.json` (and can also be overridden with `SUB_METER_*` environment variables).
+Antigravity uses `~/.gemini/config/sub-meter.json`. Codex uses
+`$CODEX_HOME/sub-meter.json` (default `~/.codex/sub-meter.json`) and supports
+`cells`, `showTimeMark`, `metric` and `color` for reports. MCP always returns
+plain text plus structured JSON. `SUB_METER_CONFIG` overrides the file path;
+the environment values below override file settings. Restart the host after
+changing its environment.
 
 ```bash
 node ~/.gemini/config/plugins/sub-meter/scripts/setup.mjs set display rotate
@@ -96,14 +147,21 @@ node ~/.gemini/config/plugins/sub-meter/scripts/setup.mjs get
 
 ## Live Quota Command
 
-Check all model groups and buckets directly from your shell or via `/sub-meter`:
+Use `--host agy` (default) or `--host codex` from the checkout:
 
 ```bash
 npm run usage
 # or plain text / JSON:
 node scripts/usage.mjs --no-color
 node scripts/usage.mjs --json
+node scripts/usage.mjs --host agy --normalized
+node scripts/usage.mjs --host codex --normalized
 ```
+
+`--normalized` gives both hosts the same `{host, groups}` JSON structure.
+`--json` preserves the original raw `agy` response; for Codex it returns
+normalized quota only. Reports go to stdout (exit `0`), failures to stderr
+(exit `1`). The Antigravity footer and hook still fail open.
 
 ## Differences vs Claude Code Sub Meter
 

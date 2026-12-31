@@ -25,22 +25,6 @@ export function getHomeDir () {
   return process.env.USERPROFILE || process.env.HOME || os.homedir()
 }
 
-export function getConfigPath () {
-  return process.env.SUB_METER_CONFIG || path.join(getHomeDir(), '.gemini', 'config', 'sub-meter.json')
-}
-
-export function getCachePath () {
-  return process.env.SUB_METER_CACHE || path.join(getHomeDir(), '.gemini', 'config', 'sub-meter-cache.json')
-}
-
-export function getSettingsPath () {
-  return process.env.AGY_SETTINGS_PATH || path.join(getHomeDir(), '.gemini', 'antigravity-cli', 'settings.json')
-}
-
-export function getInstalledPluginDir () {
-  return path.join(getHomeDir(), '.gemini', 'config', 'plugins', 'sub-meter')
-}
-
 export function readJsonSafe (filePath, fallback = null) {
   try {
     const raw = fs.readFileSync(filePath, 'utf8')
@@ -97,7 +81,7 @@ export function sanitizeConfig (raw = {}) {
   }
 }
 
-export function loadConfig (env = process.env, filePath = getConfigPath()) {
+export function loadConfig (env, filePath) {
   const fileConfig = readJsonSafe(filePath, {}) || {}
   const merged = { ...DEFAULT_CONFIG, ...fileConfig }
 

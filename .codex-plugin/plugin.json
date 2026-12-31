@@ -1,0 +1,22 @@
+{
+  "name": "sub-meter",
+  "version": "0.1.0",
+  "description": "Check Codex subscription usage, quota windows and reset times.",
+  "author": { "name": "Ernesto Gonzalez" },
+  "homepage": "https://github.com/egonzcar/sub-meter-antigravity",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": {
+    "sub-meter": {
+      "command": "node",
+      "cwd": "./",
+      "args": ["scripts/mcp.mjs", "--host", "codex"],
+      "env_vars": ["CODEX_HOME", "SUB_METER_CONFIG", "SUB_METER_CELLS", "SUB_METER_METRIC", "SUB_METER_SHOW_TIME_MARK"]
+    }
+  },
+  "interface": {
+    "displayName": "Sub Meter",
+    "shortDescription": "Show Codex quota bars and reset countdowns",
+    "defaultPrompt": ["Show my Codex quota with Sub Meter"]
+  }
+}

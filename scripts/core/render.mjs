@@ -142,14 +142,14 @@ export function renderLeftSummary (payload, { maxWidth = Infinity, useColor = tr
   if (!payload || typeof payload !== 'object' || maxWidth <= 0) return ''
 
   const segments = []
-  if (typeof payload.cycle_mode === 'string' && payload.cycle_mode.trim()) {
-    segments.push(payload.cycle_mode.trim())
+  if (typeof payload.mode === 'string' && payload.mode.trim()) {
+    segments.push(payload.mode.trim())
   }
-  const modelName = payload.model?.display_name || payload.model?.id || ''
+  const modelName = payload.modelName
   if (modelName) {
     segments.push(modelName)
   }
-  const ctxPct = payload.context_window?.used_percentage
+  const ctxPct = payload.contextUsed
   if (Number.isFinite(ctxPct)) {
     segments.push(`ctx ${Math.round(ctxPct)}%`)
   }
@@ -172,8 +172,8 @@ export function renderLeftSummary (payload, { maxWidth = Infinity, useColor = tr
 }
 
 export function renderStatusLine (payload, buckets, config, { useColor = true } = {}) {
-  const terminalWidth = Number.isFinite(payload?.terminal_width) && payload.terminal_width > 0
-    ? Math.floor(payload.terminal_width)
+  const terminalWidth = Number.isFinite(payload?.terminalWidth) && payload.terminalWidth > 0
+    ? Math.floor(payload.terminalWidth)
     : 0
 
   if (config.stackWithDefault) {

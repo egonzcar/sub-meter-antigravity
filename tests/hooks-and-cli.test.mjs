@@ -5,9 +5,9 @@ import os from 'node:os'
 import path from 'node:path'
 import { describe, it } from 'node:test'
 
-import { evaluateAlerts } from '../scripts/hook-warn.mjs'
-import { DEFAULT_CONFIG } from '../scripts/lib/config.mjs'
-import { normalizeFromStatusLine } from '../scripts/lib/quota.mjs'
+import { evaluateAlerts } from '../scripts/core/alerts.mjs'
+import { DEFAULT_CONFIG } from '../scripts/core/config.mjs'
+import { normalizeFromStatusLine } from '../scripts/adapters/agy.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const METER_SCRIPT = path.join(ROOT, 'scripts', 'sub-meter.mjs')
@@ -133,5 +133,15 @@ describe('CLI integration & alerts', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true })
     }
+  })
+
+  it('runs installed setup through a linked plugin directory', t => {
+    const { dir, env } = makeTempEnv()
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }))
+    const link = path.join(dir, 'installed plugin')
+    fs.symlinkSync(ROOT, link, 'junction')
+    const script = path.join(link, 'scripts', 'setup.mjs')
+    const out = execFileSync(process.execPath, [script, 'status'], { encoding: 'utf8', env })
+    assert.equal(JSON.parse(out).settingsPath, env.AGY_SETTINGS_PATH)
   })
 })
