@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an improvement or new option for Sub Meter for Antigravity
+description: Suggest an improvement to Sub Meter for Google Antigravity or OpenAI Codex CLI
 title: "[feat]: "
 labels: ["enhancement"]
 body:
@@ -7,7 +7,7 @@ body:
     id: problem
     attributes:
       label: What problem does this solve?
-      description: Describe the workflow or pain point.
+      description: Describe the workflow and whether it affects Antigravity, Codex CLI or both.
     validations:
       required: true
   - type: textarea

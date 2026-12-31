@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a bug in Sub Meter for Antigravity
+description: Report a Sub Meter bug in Google Antigravity or OpenAI Codex CLI
 title: "[bug]: "
 labels: ["bug"]
 body:
@@ -18,7 +18,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Run `node scripts/sub-meter.mjs` with ...
+        1. Run `/sub-meter` in Antigravity or `$sub-meter:sub-meter` in Codex ...
         2. Observed output ...
     validations:
       required: true
@@ -26,13 +26,13 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: OS, Antigravity CLI version (`agy --version`), and Node.js version (`node --version`).
-      placeholder: Windows 11 · agy 1.6.4 · Node 22.x
+      description: Include the OS, host (Antigravity CLI, App, IDE or Codex CLI), host version, and Node.js version (`node --version`).
+      placeholder: macOS · Codex CLI (`codex --version`) · Node 22.x
     validations:
       required: true
   - type: textarea
     id: config
     attributes:
-      label: Relevant configuration (`node scripts/setup.mjs status`)
+      label: Relevant Sub Meter settings
       render: json
-      description: Remove your email or any personal info before pasting.
+      description: Use `node scripts/setup.mjs get` for Antigravity or `node scripts/setup.mjs --host codex get` for Codex. Remove personal information before pasting.

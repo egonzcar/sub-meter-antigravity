@@ -59,6 +59,8 @@ cd sub-meter-antigravity
 
 ### OpenAI Codex CLI
 
+Install from `main` using the checkout above. The `v0.1.0` release predates Codex support.
+
 Use a Codex release with `plugin add` and `app-server` (tested with 0.180.0).
 Sign in with `codex login` using a ChatGPT account that reports usage limits.
 
@@ -163,23 +165,23 @@ node scripts/usage.mjs --host codex --normalized
 normalized quota only. Reports go to stdout (exit `0`), failures to stderr
 (exit `1`). The Antigravity footer and hook still fail open.
 
-## Differences vs Claude Code Sub Meter
+## Host comparison
 
-| Aspect | Claude Code (`midudev/better-claude`) | Antigravity (`sub-meter-antigravity`) |
+| Feature | Google Antigravity | OpenAI Codex CLI |
 | :--- | :--- | :--- |
-| Footer integration | `ui.render` JSX hook (`register.tsx`) | Native `statusLine` command (`stdin` JSON → `stdout` ANSI) |
-| Idle refresh timer | `$.clock.every(8000)` | Runs on CLI state updates (max every 300ms); no idle push timer, so `both` is the default |
-| Quota field | `percentUsed` | `remaining_fraction` (converted to `% used` by default; switchable via `metric: "remaining"`) |
-| Plan buckets | `5h` and `weekly` | Handles `weekly`-only plans, `5h` + `weekly`, and multiple model families |
-| Alerts | Visual bar color only | Visual bar color **+** optional `PreInvocation` inline alerts (90% on, 75% off by default) |
-| Desktop app | Disabled (Desktop shows usage natively) | Status line is CLI-only (App shows usage natively); `/sub-meter` skill works everywhere |
+| Skill | `/sub-meter` in CLI, App and IDE | `$sub-meter:sub-meter` |
+| Live quota | `agy usage --json` | `account/rateLimits/read` via `codex app-server` |
+| MCP | Read-only `quota` tool | Read-only `quota` tool |
+| Footer | Custom CLI `statusLine` refreshed on state changes | Built-in items via `/statusline`; Sub Meter reports on demand |
+| Alerts | `PreInvocation` at 90% by default, 75% optional | No automatic Sub Meter alerts |
 
 ## Development
 
 ```bash
 npm test
-npm run validate
-npm run status
+npm run validate                  # Antigravity plugin validation
+npm run status                    # Antigravity footer settings
+node scripts/setup.mjs --host codex get
 ```
 
 See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) for more details.

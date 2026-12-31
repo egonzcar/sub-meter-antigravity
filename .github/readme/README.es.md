@@ -59,6 +59,8 @@ cd sub-meter-antigravity
 
 ### OpenAI Codex CLI
 
+Instala desde `main` con el repositorio clonado arriba. La versión `v0.1.0` es anterior al soporte de Codex.
+
 Usa una versión de Codex con `plugin add` y `app-server` (probado con 0.180.0).
 Inicia sesión con `codex login` y una cuenta de ChatGPT que indique límites de uso.
 
@@ -164,23 +166,23 @@ node scripts/usage.mjs --host codex --normalized
 las cuotas normalizadas. Los informes van a stdout (código `0`) y los errores
 a stderr (código `1`). La barra y el hook de Antigravity no bloquean la sesión.
 
-## Diferencias frente a Sub Meter de Claude Code
+## Comparativa de clientes
 
-| Aspecto | Claude Code (`midudev/better-claude`) | Antigravity (`sub-meter-antigravity`) |
+| Función | Google Antigravity | OpenAI Codex CLI |
 | :--- | :--- | :--- |
-| Integración en el footer | Hook JSX `ui.render` (`register.tsx`) | Comando nativo `statusLine` (`stdin` JSON → `stdout` ANSI) |
-| Timer en reposo | `$.clock.every(8000)` | Se ejecuta al cambiar el estado del CLI (máx. cada 300ms); sin timer en reposo, por eso `both` es el valor por defecto |
-| Dato de cuota | `percentUsed` | `remaining_fraction` (convertido a `% usado` por defecto; cambiable con `metric: "remaining"`) |
-| Buckets por plan | `5h` y `weekly` | Soporta planes solo `weekly`, `5h` + `weekly` y varias familias de modelos |
-| Alertas | Solo color en la barra | Color en la barra **+** avisos `PreInvocation` sin tokens (90% activo, 75% opcional) |
-| App de escritorio | Desactivado (Desktop ya muestra el uso) | `statusLine` es solo CLI (la App ya muestra el uso); la skill `/sub-meter` funciona en todas partes |
+| Skill | `/sub-meter` en CLI, App e IDE | `$sub-meter:sub-meter` |
+| Cuota en vivo | `agy usage --json` | `account/rateLimits/read` mediante `codex app-server` |
+| MCP | Herramienta `quota` de solo lectura | Herramienta `quota` de solo lectura |
+| Barra de estado | `statusLine` personalizada que se actualiza al cambiar el estado del CLI | Elementos nativos con `/statusline`; informes de Sub Meter bajo demanda |
+| Alertas | `PreInvocation` al 90% por defecto, 75% opcional | Sin alertas automáticas de Sub Meter |
 
 ## Desarrollo
 
 ```bash
 npm test
-npm run validate
-npm run status
+npm run validate                  # Validación del plugin de Antigravity
+npm run status                    # Ajustes de la barra de Antigravity
+node scripts/setup.mjs --host codex get
 ```
 
 Consulta [CHANGELOG.md](../../CHANGELOG.md), [CONTRIBUTING.md](../../CONTRIBUTING.md) y [SECURITY.md](../../SECURITY.md) para más detalles.
